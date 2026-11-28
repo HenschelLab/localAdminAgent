@@ -389,7 +389,8 @@ def write_summary_csv(cfg: AssignmentConfig, rows: list[Optional[dict]], output_
             "overall_comments": result.get("overall_comments"),
         }
         for csv_name, json_field, json_key in cfg.csv_columns:
-            row[csv_name] = result.get(json_field, {}).get(json_key)
+            field_value = result.get(json_field, {})
+            row[csv_name] = field_value.get(json_key) if isinstance(field_value, dict) else None
         csv_rows.append(row)
     gc.write_csv(csv_rows, fieldnames, summary_path)
     print(f"\nSummary written to {summary_path} ({len(csv_rows)} row(s))")

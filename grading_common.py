@@ -151,12 +151,21 @@ def extract_docx(path: Path) -> ExtractedDoc:
                     parts.append(cell.text)
 
     for section in document.sections:
-        for p in section.footer.paragraphs:
-            if p.text.strip():
-                parts.append(f"[footer] {p.text}")
-        for p in section.header.paragraphs:
-            if p.text.strip():
-                parts.append(f"[header] {p.text}")
+        # A section whose header/footer is linked to the previous one
+        # reports the inherited content anyway (python-docx returns the
+        # previous section's paragraphs), so looping over every section
+        # duplicates the shared text once per linked section and inflates
+        # word_count — the "objective facts" the grader is told to trust.
+        # Skip linked headers/footers; the defining section is always
+        # non-linked, so the text is still captured exactly once.
+        if not section.footer.is_linked_to_previous:
+            for p in section.footer.paragraphs:
+                if p.text.strip():
+                    parts.append(f"[footer] {p.text}")
+        if not section.header.is_linked_to_previous:
+            for p in section.header.paragraphs:
+                if p.text.strip():
+                    parts.append(f"[header] {p.text}")
 
     text = "\n".join(parts)
     word_count = len(text.split())

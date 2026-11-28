@@ -186,12 +186,20 @@ def main() -> None:
         # independently upstream. Never silently pick one; flag for manual review.
         ambiguous = len(result_list) > 1
         result = result_list[0]
-        score_100 = float(result["overall_score_out_of_100"])
+        try:
+            score_100 = float(result["overall_score_out_of_100"])
+        except (KeyError, TypeError, ValueError):
+            score_100 = None
         current_value = row[col_index].strip()
         extra_reason = extra_manual_review.get(student_id)
         has_existing_grade = current_value not in ("", "Needs Grading")
 
         manual_review_reasons = []
+
+        if score_100 is None:
+            manual_review_reasons.append(
+                "overall_score_out_of_100 missing or not a number in summary.csv; not auto-filled"
+            )
         if has_existing_grade:
             manual_review_reasons.append(f"gradebook already has a grade ({current_value!r}); not overwritten")
         word_count = int(result.get("word_count") or 0)
@@ -224,7 +232,7 @@ def main() -> None:
             ai_row_values = [""] + [""] * len(REPORT_RUBRIC_FIELDS)
             comment = ""
         else:
-            ai_row_values = [f"{score_100:.0f}"]
+            ai_row_values = [f"{score_100:.0f}" if score_100 is not None else ""]
             for f in REPORT_RUBRIC_FIELDS:
                 ai_row_values.append(bool_icon(result.get(f, "")))
             comment = result.get("overall_comments", "")
